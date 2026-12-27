@@ -22,6 +22,7 @@ int  filter_duplicates(Event *buffer, int count);
 int  is_duplicate(const Event *p_event, const Event *buffer, int count);
 int  find_event(int node, Event *buffer, int count);
 void sort_events(Event *buffer, int count);
+void write_archive(const Event *buffer, int count);
 
 int main()
 {
@@ -31,17 +32,31 @@ int main()
     while (1)
     {
         int status = read_event(&buffer[count]);
-        if (status == 0)
+
+        if (status != 0)
         {
-            count++;
+            printf("Не удалось прочитать сообщение\n");
+            continue;
         }
+
+        count++;
 
         if (is_should_archive(get_mins(&buffer[count]) - get_mins(&buffer[0]), count))
         {
-            count = 0;
-            filter_duplicates(buffer, count);
-            find_event(5, buffer, count);
+            count                  = filter_duplicates(buffer, count);
+            int closest_node_index = find_event(5, buffer, count);
+            printf(
+                "Запись, наиболее близкая к заданному значению node: %2d:%2d %2d %2d %2d\n",
+                buffer[closest_node_index].h,
+                buffer[closest_node_index].m,
+                buffer[closest_node_index].node,
+                buffer[closest_node_index].queries,
+                buffer[closest_node_index].latency
+            );
             sort_events(buffer, count);
+            write_archive(buffer, count);
+
+            count = 0;
         }
     }
 }
@@ -49,7 +64,14 @@ int main()
 // Чтение сообщения
 int read_event(Event *p_event)
 {
-    scanf("%d:%d %d %d %d", &p_event->h, &p_event->m, &p_event->node, &p_event->queries, &p_event->latency);
+    scanf(
+        "%d:%d %d %d %d",
+        &p_event->h,
+        &p_event->m,
+        &p_event->node,
+        &p_event->queries,
+        &p_event->latency
+    );
 
     if (p_event->m >= 60)
         return -1;
@@ -60,7 +82,7 @@ int read_event(Event *p_event)
 // Проверка регламента и контроль заполнения буфера
 int is_should_archive(int m_diff, int count)
 {
-    int are_reqs_met   = (m_diff >= BUFFER_ARCHIVE_TIMING_MINS && count >= BUFFER_ARCHIVE_MIN_COUNT);
+    int are_reqs_met = (m_diff >= BUFFER_ARCHIVE_TIMING_MINS && count >= BUFFER_ARCHIVE_MIN_COUNT);
     int is_buffer_full = (count >= BUFFER_MAX);
 
     return are_reqs_met || is_buffer_full;
@@ -86,6 +108,7 @@ int filter_duplicates(Event *buffer, int count)
     }
 
     buffer = archiveBuffer;
+
     return 0;
 }
 
@@ -143,4 +166,29 @@ void sort_events(Event *buffer, int count)
 
         buffer[j + 1] = temp;
     }
+}
+
+// Запись сообщений из буфера в архив
+void write_archive(const Event *buffer, int count)
+{
+    char  file_name = "event_archive.txt";
+    FILE *out;
+    if ((out = fopen(file_name, "wt") == NULL))
+        return -1;
+
+    for (int i = 0; i < count; i++)
+    {
+        fprintf(
+            out,
+            "%2d:%2d %2d %2d %2d\n",
+            buffer->h,
+            buffer->m,
+            buffer->node,
+            buffer->queries,
+            buffer->latency
+        );
+    }
+
+    fclose(out);
+    return 0;
 }
