@@ -21,7 +21,7 @@ int main()
 
 int read_event(Event *event)
 {
-    scanf("%d:%d %d %d %d", event->h, event->m, event->node, event->queries, event->latency);
+    scanf("%d:%d %d %d %d", &event->h, &event->m, &event->node, &event->queries, &event->latency);
 
     if (event->h >= 24)
         return -1;
