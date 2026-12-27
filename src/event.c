@@ -32,7 +32,8 @@ int get_mins(const Event *p_event)
 
 int is_should_archive(Event *events, int count)
 {
-    int m_diff = get_mins(&events[count]) - get_mins(&events[0]);
+    int m_diff       = get_mins(&events[count]) - get_mins(&events[0]);
+    
     int are_reqs_met = (m_diff >= BUFFER_ARCHIVE_TIMING_MINS && count >= BUFFER_ARCHIVE_MIN_COUNT);
     int is_buffer_full = (count >= BUFFER_MAX);
 
