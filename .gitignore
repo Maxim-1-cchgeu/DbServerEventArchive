@@ -12,7 +12,7 @@
 *.vsix
 
 # Build
-_build
+*.exe
 
 # Dirs
 examples
