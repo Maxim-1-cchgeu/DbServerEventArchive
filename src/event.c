@@ -8,7 +8,6 @@
 #define BUFFER_ARCHIVE_TIMING_MINS 60
 #define BUFFER_ARCHIVE_MIN_COUNT   30
 
-// Чтение сообщения
 int read_event(Event *p_event)
 {
     scanf(
@@ -26,50 +25,47 @@ int read_event(Event *p_event)
     return 0;
 }
 
-// Получение полного времени в минутах
 int get_mins(const Event *p_event)
 {
     return p_event->h * MINS_IN_HOUR + p_event->m;
 }
 
-// Проверка регламента и контроль заполнения буфера
-int is_should_archive(int m_diff, int count)
+int is_should_archive(Event *events, int count)
 {
+    int m_diff = get_mins(&events[count]) - get_mins(&events[0]);
     int are_reqs_met = (m_diff >= BUFFER_ARCHIVE_TIMING_MINS && count >= BUFFER_ARCHIVE_MIN_COUNT);
     int is_buffer_full = (count >= BUFFER_MAX);
 
     return are_reqs_met || is_buffer_full;
 }
 
-// Удаление дубликатов
-int filter_duplicates(Event *buffer, int count)
+int filter_duplicates(Event *events, int count)
 {
-    int archive_buffer_length = 0;
+    int filtered_events_count = 0;
 
     for (int i = 0; i < count; i++)
     {
-        if (is_duplicate(&buffer[i], buffer, archive_buffer_length))
+        if (is_duplicate(&events[i], events, filtered_events_count))
             continue;
 
-        buffer[archive_buffer_length] = buffer[i];
-        archive_buffer_length++;
+        events[filtered_events_count] = events[i];
+        filtered_events_count++;
     }
 
-    return archive_buffer_length;
+    return filtered_events_count;
 }
 
-// Проверка на дубликат
-int is_duplicate(const Event *p_event, const Event *buffer, int count)
+int is_duplicate(const Event *p_event, const Event *events, int count)
 {
     for (int i = 0; i < count; i++)
     {
-        if (p_event->node != buffer[i].node)
+        if (p_event->node != events[i].node)
             continue;
 
-        if (p_event->queries != buffer[i].queries)
+        if (p_event->queries != events[i].queries)
             continue;
 
-        if (p_event->latency != buffer[i].latency)
+        if (p_event->latency != events[i].latency)
             continue;
 
         return 1;
@@ -78,20 +74,19 @@ int is_duplicate(const Event *p_event, const Event *buffer, int count)
     return 0;
 }
 
-// Поиск наиболее близкого значения node к заданному значению
-int find_event(int node, const Event *buffer, int count)
+int find_event(int node, const Event *events, int count)
 {
-    int closest_node       = buffer[0].node;
+    int closest_node       = events[0].node;
     int closest_node_index = 0;
 
     for (int i = 1; i < count; i++)
     {
-        if (node == buffer[i].node)
+        if (node == events[i].node)
             return i;
 
-        if (abs(node - buffer[i].node) < abs(node - closest_node))
+        if (abs(node - events[i].node) < abs(node - closest_node))
         {
-            closest_node       = buffer[i].node;
+            closest_node       = events[i].node;
             closest_node_index = i;
         }
     }
@@ -99,26 +94,24 @@ int find_event(int node, const Event *buffer, int count)
     return closest_node_index;
 }
 
-// Сортировка вставками
-void sort_events(Event *buffer, int count)
+void sort_events(Event *events, int count)
 {
     for (int i = 0; i < count; i++)
     {
-        Event temp = buffer[i];
+        Event temp = events[i];
         int   j    = i - 1;
 
-        while (j >= 0 && get_mins(&buffer[j]) > get_mins(&temp))
+        while (j >= 0 && get_mins(&events[j]) > get_mins(&temp))
         {
-            buffer[j + 1] = buffer[j];
+            events[j + 1] = events[j];
             j--;
         }
 
-        buffer[j + 1] = temp;
+        events[j + 1] = temp;
     }
 }
 
-// Запись сообщений из буфера в архив
-int write_archive(const Event *buffer, int count)
+int write_archive(const Event *events, int count)
 {
     char file_name[30] = "event_archive.txt";
 
@@ -131,11 +124,11 @@ int write_archive(const Event *buffer, int count)
         fprintf(
             out,
             "%02d:%02d %02d %02d %02d\n",
-            buffer[i].h,
-            buffer[i].m,
-            buffer[i].node,
-            buffer[i].queries,
-            buffer[i].latency
+            events[i].h,
+            events[i].m,
+            events[i].node,
+            events[i].queries,
+            events[i].latency
         );
     }
 

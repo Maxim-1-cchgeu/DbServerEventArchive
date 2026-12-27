@@ -24,7 +24,7 @@ int main()
 
         count++;
 
-        if (is_should_archive(get_mins(&buffer[count]) - get_mins(&buffer[0]), count))
+        if (is_should_archive(buffer, count))
         {
             count                  = filter_duplicates(buffer, count);
             int closest_node_index = find_event(5, buffer, count);
