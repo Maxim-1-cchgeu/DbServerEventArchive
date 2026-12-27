@@ -22,7 +22,7 @@ int  filter_duplicates(Event *buffer, int count);
 int  is_duplicate(const Event *p_event, const Event *buffer, int count);
 int  find_event(int node, Event *buffer, int count);
 void sort_events(Event *buffer, int count);
-void write_archive(const Event *buffer, int count);
+int  write_archive(const Event *buffer, int count);
 
 int main()
 {
@@ -31,11 +31,16 @@ int main()
 
     while (1)
     {
-        int status = read_event(&buffer[count]);
-
-        if (status != 0)
+        if (read_event(&buffer[count]) == 1)
         {
-            printf("Не удалось прочитать сообщение\n");
+            printf(
+                "Запись \"%02d:%02d %02d %02d %02d\" была отсеяна из-за некорректных данных\n",
+                buffer[count].h,
+                buffer[count].m,
+                buffer[count].node,
+                buffer[count].queries,
+                buffer[count].latency
+            );
             continue;
         }
 
@@ -46,15 +51,20 @@ int main()
             count                  = filter_duplicates(buffer, count);
             int closest_node_index = find_event(5, buffer, count);
             printf(
-                "Запись, наиболее близкая к заданному значению node: %2d:%2d %2d %2d %2d\n",
+                "Запись, наиболее близкая к заданному значению node: %02d:%02d %02d %02d %02d\n",
                 buffer[closest_node_index].h,
                 buffer[closest_node_index].m,
                 buffer[closest_node_index].node,
                 buffer[closest_node_index].queries,
                 buffer[closest_node_index].latency
             );
+            
             sort_events(buffer, count);
-            write_archive(buffer, count);
+
+            if (write_archive(buffer, count) == 1)
+            {
+                printf("Не удалось открыть файл для записи\n");
+            }
 
             count = 0;
         }
@@ -65,7 +75,7 @@ int main()
 int read_event(Event *p_event)
 {
     scanf(
-        "%d:%d %d %d %d",
+        "%2d:%2d %2d %2d %2d",
         &p_event->h,
         &p_event->m,
         &p_event->node,
@@ -74,7 +84,7 @@ int read_event(Event *p_event)
     );
 
     if (p_event->m >= 60)
-        return -1;
+        return 1;
 
     return 0;
 }
@@ -169,18 +179,18 @@ void sort_events(Event *buffer, int count)
 }
 
 // Запись сообщений из буфера в архив
-void write_archive(const Event *buffer, int count)
+int write_archive(const Event *buffer, int count)
 {
     char  file_name = "event_archive.txt";
     FILE *out;
     if ((out = fopen(file_name, "wt") == NULL))
-        return -1;
+        return 1;
 
     for (int i = 0; i < count; i++)
     {
         fprintf(
             out,
-            "%2d:%2d %2d %2d %2d\n",
+            "%02d:%02d %02d %02d %02d\n",
             buffer->h,
             buffer->m,
             buffer->node,
