@@ -12,5 +12,5 @@
 *.vsix
 
 # Build
-*.exe
+build
 event_archive.txt
